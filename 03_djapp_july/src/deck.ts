@@ -36,6 +36,10 @@ export interface DeckState {
   eqMid: number; // dB, -12..12
   eqHigh: number; // dB, -12..12
   filterCutoff: number; // -1 (LPF down to 100Hz) .. 0 (bypass) .. 1 (HPF up to 10kHz)
+  cueNorm: number | null; // normalized cue point, or null if not set
+  loopIn: number;      // normalized loop start point (0..1)
+  loopOut: number;     // normalized loop end point   (0..1)
+  loopActive: boolean; // whether the loop is currently engaged
 }
 
 export function initialDeckState(id: string): DeckState {
@@ -51,6 +55,10 @@ export function initialDeckState(id: string): DeckState {
     eqMid: 0,
     eqHigh: 0,
     filterCutoff: 0,
+    cueNorm: null,
+    loopIn: 0,
+    loopOut: 1,
+    loopActive: false,
   };
 }
 
@@ -125,7 +133,22 @@ export function buildDeckSignal(s: DeckState): DeckSignal | null {
   const seekTrig = el.const({ key: `${s.id}_seek`, value: s.seekGen });
   const base = el.const({ key: `${s.id}_base`, value: s.baseNorm });
 
-  const position = el.add(base, el.accum(inc, seekTrig));
+  const rawPosition = el.add(base, el.accum(inc, seekTrig));
+
+  // Loop: wrap rawPosition into [loopIn, loopOut) using floored modulo.
+  // el.mod is fmod (keeps dividend sign), so we can't use it directly for a
+  // floor-mod. Instead: floor-mod(x, len) = x - len * floor(x / len).
+  // el.select(gate, onTrue, onFalse): gate != 0 → onTrue, gate == 0 → onFalse.
+  const loopInC  = el.const({ key: `${s.id}_loopIn`,  value: s.loopIn });
+  const loopLen  = Math.max(1e-9, s.loopOut - s.loopIn);
+  const loopLenC = el.const({ key: `${s.id}_loopLen`, value: loopLen });
+  const loopFlag = el.const({ key: `${s.id}_loopFlag`, value: s.loopActive ? 1 : 0 });
+
+  // offset = rawPosition - loopIn
+  const offset   = el.sub(rawPosition, loopInC);
+  // floored-mod: offset - loopLen * floor(offset / loopLen)
+  const loopPos  = el.add(loopInC, el.sub(offset, el.mul(loopLenC, el.floor(el.div(offset, loopLenC)))));
+  const position = el.select(loopFlag, loopPos, rawPosition);
 
   const leftRaw = el.table({ key: `${s.id}_tblL`, path: pathL }, position);
   const rightRaw = el.table({ key: `${s.id}_tblR`, path: pathR }, position);
