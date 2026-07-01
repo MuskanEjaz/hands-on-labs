@@ -108,6 +108,12 @@ code {
   font-weight: 500;
 }
 
+.btn.ghost.active {
+  background: #4caf50;
+  color: #0a0c10;
+  border-color: #4caf50;
+}
+
 .deck {
   flex: 1;
   min-height: 0;
@@ -276,6 +282,14 @@ code {
   align-items: center;
   gap: 1rem;
   margin-top: 0.5rem;
+}
+
+.cue-row,
+.loop-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
 }
 
 /* Mixer (master + crossfader) — center column of the console */

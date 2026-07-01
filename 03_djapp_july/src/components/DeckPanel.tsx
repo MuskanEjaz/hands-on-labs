@@ -39,7 +39,7 @@ export default function DeckPanel({ deck, label, ensureAudio }: Props) {
     }
   };
 
-  const { track } = deck.state;
+  const { track, cueNorm, loopIn, loopOut, loopActive } = deck.state;
 
   return (
     <section className="deck">
@@ -60,7 +60,15 @@ export default function DeckPanel({ deck, label, ensureAudio }: Props) {
       <div className="track-name">{track ? track.name : 'No track loaded'}</div>
 
       <div className="waveform-wrap">
-        <Waveform peaks={track?.peaks ?? null} position={deck.position} onSeek={deck.seek} />
+        <Waveform
+          peaks={track?.peaks ?? null}
+          position={deck.position}
+          onSeek={deck.seek}
+          cueNorm={cueNorm}
+          loopIn={loopIn}
+          loopOut={loopOut}
+          loopActive={loopActive}
+        />
       </div>
 
       <div className="transport">
@@ -76,7 +84,40 @@ export default function DeckPanel({ deck, label, ensureAudio }: Props) {
         </span>
       </div>
 
+      {track && (
+        <div className="cue-row">
+          <button className="btn ghost" onClick={deck.setCue}>Set Cue</button>
+          <button
+            className={`btn ghost${cueNorm !== null ? ' active' : ''}`}
+            onClick={deck.jumpToCue}
+            disabled={cueNorm === null}
+          >
+            ⏮ Cue
+          </button>
+          <span className="time">
+            {cueNorm !== null ? `Cue: ${fmt(cueNorm * track.duration)}` : ''}
+          </span>
+        </div>
+      )}
+
+      {track && (
+        <div className="loop-row">
+          <button className="btn ghost" onClick={deck.setLoopIn}>Loop In</button>
+          <button className="btn ghost" onClick={deck.setLoopOut}>Loop Out</button>
+          <button
+            className={`btn ghost${loopActive ? ' active' : ''}`}
+            onClick={deck.toggleLoop}
+          >
+            ⊙ Loop ON
+          </button>
+          <span className="time">
+            {fmt(loopIn * track.duration)} – {fmt(loopOut * track.duration)}
+          </span>
+        </div>
+      )}
+
       {error && <p className="error">{error}</p>}
     </section>
   );
 }
+
